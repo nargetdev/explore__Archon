@@ -1,0 +1,87 @@
+version: "3.9"
+
+networks:
+  archon_net:
+    driver: bridge
+
+volumes:
+  stateful_data:
+
+services:
+  zenoh_router:
+    build: ./zenoh_router
+    ports:
+      - "7447:7447"
+    networks:
+      - archon_net
+
+  stateful_container:
+    build: ./stateful_container
+    environment:
+      - ZENOH_ROUTER_ENDPOINT=tcp/zenoh_router:7447
+    volumes:
+      - stateful_data:/data
+    networks:
+      - archon_net
+    depends_on:
+      - zenoh_router
+    restart: unless-stopped
+
+  calculator_container:
+    build: ./calculator_container
+    environment:
+      - ZENOH_ROUTER_ENDPOINT=tcp/zenoh_router:7447
+    networks:
+      - archon_net
+    depends_on:
+      - zenoh_router
+    restart: unless-stopped
+
+  sensor_container:
+    build: ./sensor_container
+    environment:
+      - ZENOH_ROUTER_ENDPOINT=tcp/zenoh_router:7447
+    networks:
+      - archon_net
+    depends_on:
+      - zenoh_router
+    restart: unless-stopped
+
+  sensitive_container:
+    build: ./sensitive_container
+    environment:
+      - ZENOH_ROUTER_ENDPOINT=tcp/zenoh_router:7447
+    networks:
+      - archon_net
+    depends_on:
+      - zenoh_router
+    restart: unless-stopped
+
+  chaos_orchestrator:
+    build: ./chaos_orchestrator
+    environment:
+      - ZENOH_ROUTER_ENDPOINT=tcp/zenoh_router:7447
+      - COMPOSE_PROJECT_NAME=archon
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - archon_net
+    depends_on:
+      - zenoh_router
+    restart: unless-stopped
+
+  master_consumer_container:
+    build: ./master_consumer_container
+    environment:
+      - ZENOH_ROUTER_ENDPOINT=tcp/zenoh_router:7447
+    networks:
+      - archon_net
+    depends_on:
+      - zenoh_router
+      - stateful_container
+      - calculator_container
+      - sensor_container
+      - sensitive_container
+      - chaos_orchestrator
+    stdin_open: true
+    tty: true
